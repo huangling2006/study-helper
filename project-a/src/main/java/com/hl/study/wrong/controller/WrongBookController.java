@@ -3,7 +3,6 @@ package com.hl.study.wrong.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hl.study.common.R;
 import com.hl.study.context.CurrentUser;
-import com.hl.study.user.entity.User;
 import com.hl.study.wrong.dto.PracticeQueryDTO;
 import com.hl.study.wrong.dto.PracticeSubmitDTO;
 import com.hl.study.wrong.dto.WrongQueryDTO;
@@ -30,27 +29,27 @@ public class WrongBookController {
 
     @GetMapping("/list")
     @Operation(summary = "错题分页列表")
-    public R<Page<WrongItemVO>> list(@Valid WrongQueryDTO dto, @CurrentUser User user) {
-        return R.ok(wrongBookService.pageWrong(dto, user.getId()));
+    public R<Page<WrongItemVO>> list(@Valid WrongQueryDTO dto, @CurrentUser Long userId) {
+        return R.ok(wrongBookService.pageWrong(dto, userId));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "手动移除错题")
-    public R<Void> remove(@PathVariable Long id, @CurrentUser User user) {
-        wrongBookService.remove(id, user.getId());
+    public R<Void> remove(@PathVariable Long id, @CurrentUser Long userId) {
+        wrongBookService.remove(id, userId);
         return R.ok();
     }
 
     @GetMapping("/practice")
     @Operation(summary = "从错题本抽题")
-    public R<List<QuestionListVO>> practice(@Valid PracticeQueryDTO dto, @CurrentUser User user) {
-        return R.ok(wrongBookService.pickPractice(dto, user.getId()));
+    public R<List<QuestionListVO>> practice(@Valid PracticeQueryDTO dto, @CurrentUser Long userId) {
+        return R.ok(wrongBookService.pickPractice(dto, userId));
     }
 
     @PostMapping("/practice/submit")
     @Operation(summary = "提交练习")
-    public R<PracticeResultVO> submitPractice(@Valid @RequestBody PracticeSubmitDTO dto, @CurrentUser User user) {
-        return R.ok(wrongBookService.submitPractice(user.getId(), dto));
+    public R<PracticeResultVO> submitPractice(@Valid @RequestBody PracticeSubmitDTO dto, @CurrentUser Long userId) {
+        return R.ok(wrongBookService.submitPractice(userId, dto));
     }
 
     @GetMapping("/hot")

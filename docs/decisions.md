@@ -446,3 +446,12 @@
 验证：修复后同一场景 status=2、model=template-v1、error_msg 以 `retry_exhausted` 开头且不再报错，DLQ 收到 1 条审计消息。
 局限：裁剪会丢掉异常后半段，必要时仍需看 `docker logs` 的完整堆栈。
 换的条件：如果以后要按错误类型做统计，应该单独开 `error_code` 列存枚举，而不是靠 error_msg 解析。
+
+## D-52 @CurrentUser 默认注入 userId，受保护接口不再为拿 id 查 user 表
+问题：`CurrentUserResolver` 每请求都 `userService.getById()`，14 个受保护接口等于每条请求多一次 SELECT（规划书 4.6 第 4 条），QPS 上限被无谓压低。
+候选：① 加 Caffeine 短缓存；② 只注入 userId，确实需要用户对象的接口自己查；③ 不处理。
+选择 ②。理由：缓存要处理失效（改完昵称短时间内读到旧值），收益不如「根本不查」；③ 是已知缺陷，面试深挖时没法解释。
+实现：`resolveArgument` 按参数类型分流——`Long`/`long` 直接返回 ThreadLocal 里的 userId，声明 `User` 才 `getById`；14 个 Controller 参数统一改为 `@CurrentUser Long userId`，`UserController.info` 仍由 Service 自己查。
+验证：`CurrentUserResolverTest` 3 条（不查库 / 声明 User 才回表 / 未登录抛 401）全绿；`mvn -o -pl project-a -DskipTests compile` 通过。
+局限：仍依赖 ThreadLocal，异步线程需显式传参；现有异步链路都走 MQ 消息体，不受影响。
+换的条件：如果某个接口要在拦截器阶段就拿到完整用户信息（例如按角色鉴权），应把 role 一并放进 token 与 UserContext，而不是回表。

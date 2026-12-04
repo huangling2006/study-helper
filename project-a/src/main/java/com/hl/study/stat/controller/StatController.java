@@ -6,7 +6,6 @@ import com.hl.study.stat.service.StatService;
 import com.hl.study.stat.vo.SubjectStatVO;
 import com.hl.study.stat.vo.TodayStatVO;
 import com.hl.study.stat.vo.TrendVO;
-import com.hl.study.user.entity.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -31,23 +30,23 @@ public class StatController {
 
     @GetMapping("/today")
     @Operation(summary = "今日概览")
-    public R<TodayStatVO> today(@CurrentUser User user) {
-        return R.ok(statService.today(user.getId()));
+    public R<TodayStatVO> today(@CurrentUser Long userId) {
+        return R.ok(statService.today(userId));
     }
 
     // ================= 【S2 修复】：返回 List<SubjectStatVO> =================
     @GetMapping("/subject")
     @Operation(summary = "科目正确率分布")
-    public R<List<SubjectStatVO>> subject(@CurrentUser User user) {
-        return R.ok(statService.subject(user.getId()));
+    public R<List<SubjectStatVO>> subject(@CurrentUser Long userId) {
+        return R.ok(statService.subject(userId));
     }
 
     @GetMapping("/trend")
     @Operation(summary = "近 N 日趋势")
     public R<TrendVO> trend(
-            @CurrentUser User user,
+            @CurrentUser Long userId,
             @RequestParam(defaultValue = "7")
             @Min(1) @Max(30) Integer days) {
-        return R.ok(statService.trend(user.getId(), days));
+        return R.ok(statService.trend(userId, days));
     }
 }

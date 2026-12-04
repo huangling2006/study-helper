@@ -5,7 +5,6 @@ import com.hl.study.context.CurrentUser;
 import com.hl.study.user.dto.LoginDTO;
 import com.hl.study.user.dto.RegisterDTO;
 import com.hl.study.user.dto.UpdateUserDTO;
-import com.hl.study.user.entity.User;
 import com.hl.study.user.service.UserService;
 import com.hl.study.user.vo.LoginVO;
 import com.hl.study.user.vo.UserVO;
@@ -37,21 +36,21 @@ public class UserController {
 
     @PostMapping("/logout")
     @Operation(summary = "用户登出")
-    public R<Void> logout(@CurrentUser User user) {
-        userService.logout(user.getId());
+    public R<Void> logout(@CurrentUser Long userId) {
+        userService.logout(userId);
         return R.ok();
     }
 
     @GetMapping("/info")
     @Operation(summary = "获取当前用户信息")
-    public R<UserVO> info(@CurrentUser User user) {
-        return R.ok(userService.getInfo(user.getId()));
+    public R<UserVO> info(@CurrentUser Long userId) {
+        return R.ok(userService.getInfo(userId));
     }
 
     @PutMapping("/info")
     @Operation(summary = "修改个人信息")
-    public R<Void> update(@CurrentUser User user, @Valid @RequestBody UpdateUserDTO dto) {
-        userService.updateInfo(user.getId(), dto);
+    public R<Void> update(@CurrentUser Long userId, @Valid @RequestBody UpdateUserDTO dto) {
+        userService.updateInfo(userId, dto);
         return R.ok();
     }
 }

@@ -8,7 +8,6 @@ import com.hl.study.report.service.ReportService;
 import com.hl.study.report.service.ReportStreamService;
 import com.hl.study.report.vo.ReportHistoryVO;
 import com.hl.study.report.vo.ReportStatusVO;
-import com.hl.study.user.entity.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -33,29 +32,29 @@ public class ReportController {
 
     @PostMapping("/generate")
     @Operation(summary = "触发学情报告生成（异步）")
-    public R<ReportStatusVO> generate(@CurrentUser User user) {
-        return R.ok(reportService.trigger(user.getId()));
+    public R<ReportStatusVO> generate(@CurrentUser Long userId) {
+        return R.ok(reportService.trigger(userId));
     }
 
     // ================= 【S1 新增】历史报告列表 =================
     // 注意：这个端点必须放在 /{requestId} 前面，否则 Spring 会把 "history" 当作 requestId 匹配
     @GetMapping("/history")
     @Operation(summary = "历史报告列表（摘要，只能查自己）")
-    public R<Page<ReportHistoryVO>> history(@Valid ReportHistoryQueryDTO dto, @CurrentUser User user) {
-        return R.ok(reportService.listHistory(user.getId(), dto));
+    public R<Page<ReportHistoryVO>> history(@Valid ReportHistoryQueryDTO dto, @CurrentUser Long userId) {
+        return R.ok(reportService.listHistory(userId, dto));
     }
 
     @GetMapping("/{requestId}")
     @Operation(summary = "查询报告状态与内容（只能查自己）")
-    public R<ReportStatusVO> get(@PathVariable String requestId, @CurrentUser User user) {
-        return R.ok(reportService.getByRequestId(requestId, user.getId()));
+    public R<ReportStatusVO> get(@PathVariable String requestId, @CurrentUser Long userId) {
+        return R.ok(reportService.getByRequestId(requestId, userId));
     }
 
     @GetMapping(value = "/stream/{requestId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(summary = "报告分段推送（SSE）")
-    public SseEmitter stream(@PathVariable String requestId, @CurrentUser User user) {
+    public SseEmitter stream(@PathVariable String requestId, @CurrentUser Long userId) {
         // 1. 必须在建立流之前校验归属，否则抛出异常时状态码改不了，变成了一堆 SSE 错误事件
-        ReportStatusVO snapshot = reportService.getByRequestId(requestId, user.getId());
+        ReportStatusVO snapshot = reportService.getByRequestId(requestId, userId);
 
         // 2. 设置 5 分钟硬超时
         SseEmitter emitter = new SseEmitter(5 * 60 * 1000L);
