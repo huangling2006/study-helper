@@ -1,0 +1,1 @@
+public record AiNarrative(List<String> causes, List<String> suggestions) {}
