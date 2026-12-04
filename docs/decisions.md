@@ -455,3 +455,12 @@
 验证：`CurrentUserResolverTest` 3 条（不查库 / 声明 User 才回表 / 未登录抛 401）全绿；`mvn -o -pl project-a -DskipTests compile` 通过。
 局限：仍依赖 ThreadLocal，异步线程需显式传参；现有异步链路都走 MQ 消息体，不受影响。
 换的条件：如果某个接口要在拦截器阶段就拿到完整用户信息（例如按角色鉴权），应把 role 一并放进 token 与 UserContext，而不是回表。
+
+## D-53 指标层后端算、语言层才归 AI：报告两层拆分与掌握度
+问题：W5 之前「薄弱知识点」是按 `subject + chapter` 聚合、由模型写进报告 JSON，同一份数据两次生成的措辞与排序都可能不同；而需求要的是「知识点 Top5」，章节粒度也撑不起来，面试一问「诊断模型是什么、掌握度怎么算」只能答「调大模型」。
+候选：① 继续让模型输出 weakPoints，只在 prompt 里加约束；② 后端算指标、模型只写 causes/suggestions；③ 全本地规则，不接模型。
+选择 ②。理由：①的可复现性靠 prompt 约束，本质不可验证；③ 丢掉了「解释为什么错、建议先学什么」这块真实价值；②两者各归其位——指标可复现、可解释、可单测，语言层允许漂移。
+实现：`knowledge_point` / `question_knowledge_point` 两张表 + `MasteryCalculator`（半衰期 14 天、指数衰减加权正确率）+ `ReportAggregator`（样本≥3 入榜，排序 mastery 升序→wrong 降序→kpId 升序）；`ReportAiService` 只解析 `AiNarrative(causes, suggestions)`，overall/weakPoints/practiceQuestionIds 全部由 `ReportStats` 回填；`ReportService` 读旧报告时按 `1 - wrongRate` 补 `mastery`。
+验证：`docs/evidence/w6-knowledge-evidence.md`——同一账号两次生成，`weakPoints` 与 `practiceQuestionIds` 逐字节一致（causes 不同，证明模型确实在跑）；`MasteryCalculatorTest` 7 条用例含手算基准 0.745；旧报告 status=2 读取后 `mastery` 自动补齐。
+局限：加权平均对整体时间平移不敏感——同一批记录整体前移 30 天，mastery 不变，只反映「这批记录里的相对正确程度」；「很久没练」要靠 `weightSum` 或 `lastAnswerTime` 表达。另外当前题库是 200 道占位题，知识点按章内序号规则打标，换真实题库要重新打标。
+换的条件：要做「预测下次考试得分」这类推断，应换 IRT / 贝叶斯知识追踪（BKT），而不是继续调半衰期；要做跨知识点关联诊断，再引入知识点图谱。

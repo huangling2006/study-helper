@@ -13,6 +13,8 @@ public class KpAnswerRow {
 
     private Long kpId;
 
+    private String subject;
+
     private String kpName;
 
     private String chapter;

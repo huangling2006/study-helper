@@ -18,7 +18,7 @@ public interface KnowledgePointMapper extends BaseMapper<KnowledgePoint> {
      * 不做 SQL 聚合：掌握度要按作答时间做指数衰减，聚合会丢掉时间。
      */
     @Select("""
-            SELECT qk.kp_id AS kpId, kp.name AS kpName, kp.chapter AS chapter,
+            SELECT qk.kp_id AS kpId, kp.subject AS subject, kp.name AS kpName, kp.chapter AS chapter,
                    r.is_correct AS isCorrect, r.create_time AS createTime
             FROM user_answer_record r
             JOIN question_knowledge_point qk ON qk.question_id = r.question_id

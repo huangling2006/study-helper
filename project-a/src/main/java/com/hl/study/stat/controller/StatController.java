@@ -2,6 +2,7 @@ package com.hl.study.stat.controller;
 
 import com.hl.study.common.R;
 import com.hl.study.context.CurrentUser;
+import com.hl.study.knowledge.vo.KpMasteryVO;
 import com.hl.study.stat.service.StatService;
 import com.hl.study.stat.vo.SubjectStatVO;
 import com.hl.study.stat.vo.TodayStatVO;
@@ -39,6 +40,13 @@ public class StatController {
     @Operation(summary = "科目正确率分布")
     public R<List<SubjectStatVO>> subject(@CurrentUser Long userId) {
         return R.ok(statService.subject(userId));
+    }
+
+    @GetMapping("/knowledge")
+    @Operation(summary = "知识点掌握度（最弱在前）")
+    public R<List<KpMasteryVO>> knowledge(@CurrentUser Long userId,
+                                          @RequestParam(required = false) String subject) {
+        return R.ok(statService.knowledge(userId, subject));
     }
 
     @GetMapping("/trend")
