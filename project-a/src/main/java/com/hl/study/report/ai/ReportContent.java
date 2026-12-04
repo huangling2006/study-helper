@@ -10,5 +10,6 @@ public record ReportContent(
         List<Long> practiceQuestionIds,
         boolean degraded
 ) {
-    public record WeakPoint(String name, Integer wrongCount, Double wrongRate) {}
+    /** wrongRate = 1 - mastery，保留旧字段让老前端不用改；mastery 是新增的原始掌握度 */
+    public record WeakPoint(String name, Integer wrongCount, Double wrongRate, Double mastery) {}
 }

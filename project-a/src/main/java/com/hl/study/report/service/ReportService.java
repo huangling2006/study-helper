@@ -1,6 +1,9 @@
 package com.hl.study.report.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hl.study.common.BusinessException;
 import com.hl.study.common.ErrorCode;
@@ -38,6 +41,8 @@ public class ReportService {
     private StringRedisTemplate stringRedisTemplate;
     @Resource
     private TemplateReportGenerator templateReportGenerator;
+    @Resource
+    private ObjectMapper objectMapper;
 
     public ReportStatusVO trigger(Long userId) {
         // 1. 限流：SET NX EX 60，value 存 requestId
@@ -109,7 +114,7 @@ public class ReportService {
         vo.setRequestId(r.getRequestId());
         vo.setStatus(r.getStatus());
         vo.setAiSuccess(r.getStatus() == 1);
-        vo.setContent(r.getContent());
+        vo.setContent(normalizeContent(r.getContent()));
         vo.setTokenCost(r.getTokenCost());
 
         // 【M1 修复】：补全时间字段
@@ -117,6 +122,33 @@ public class ReportService {
         vo.setFinishTime(r.getFinishTime());
 
         return vo;
+    }
+
+    /**
+     * 旧报告（W6 之前）的 weakPoints 只有 wrongRate，没有 mastery。
+     * 读的时候按 1 - wrongRate 补上，前端就不用兼容两套结构。
+     */
+    private String normalizeContent(String json) {
+        if (json == null || json.isBlank()) {
+            return json;
+        }
+        try {
+            JsonNode root = objectMapper.readTree(json);
+            JsonNode weakPoints = root.get("weakPoints");
+            if (weakPoints != null && weakPoints.isArray()) {
+                for (JsonNode node : weakPoints) {
+                    if (node.isObject() && !node.hasNonNull("mastery")) {
+                        double wrongRate = node.path("wrongRate").asDouble(0);
+                        ((ObjectNode) node).put("mastery", Math.max(0, 1 - wrongRate));
+                    }
+                }
+                return objectMapper.writeValueAsString(root);
+            }
+            return json;
+        } catch (Exception e) {
+            log.warn("normalize report content failed: {}", e.toString());
+            return json;
+        }
     }
 
     // ================= S1 新增：历史报告列表 =================

@@ -35,7 +35,7 @@ public class TemplateReportGenerator {
             return objectMapper.writeValueAsString(new ReportContent(
                     overall,
                     points.stream().map(w -> new ReportContent.WeakPoint(
-                            w.name(), (int) w.wrong(), 1 - w.mastery())).toList(),
+                            w.name(), (int) w.wrong(), rate4(1 - w.mastery()), rate4(w.mastery()))).toList(),
                     causes, suggestions, s.practiceQuestionIds(), true
             ));
         } catch (Exception e) {
@@ -45,5 +45,9 @@ public class TemplateReportGenerator {
 
     private static String pct(double mastery) {
         return String.format("%.0f%%", mastery * 100);
+    }
+
+    private static double rate4(double v) {
+        return Math.round(v * 10000.0) / 10000.0;
     }
 }

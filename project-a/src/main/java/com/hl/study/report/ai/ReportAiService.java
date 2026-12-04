@@ -21,7 +21,7 @@ public class ReportAiService {
     private final TemplateReportGenerator template;
     private final ObjectMapper objectMapper;
     private final String userTemplate;
-    private final BeanOutputConverter<ReportContent> converter = new BeanOutputConverter<>(ReportContent.class);
+    private final BeanOutputConverter<AiNarrative> converter = new BeanOutputConverter<>(AiNarrative.class);
 
     /**
      * 构造器注入：不仅注入了 ChatClient.Builder 和 ObjectMapper，
@@ -57,11 +57,22 @@ public class ReportAiService {
                     .chatResponse();
 
             String rawText = resp.getResult().getOutput().getText();
-            ReportContent content = converter.convert(rawText);
-
-            if (content == null || content.weakPoints() == null) {
-                throw new IllegalStateException("empty structured output");
+            AiNarrative narrative = converter.convert(rawText);
+            if (narrative == null) {
+                throw new IllegalStateException("empty narrative");
             }
+
+            // 指标层全部来自 stats，不采信模型输出；模型只贡献 causes / suggestions
+            ReportContent content = new ReportContent(
+                    overall(stats),
+                    stats.weakPoints().stream()
+                            .map(w -> new ReportContent.WeakPoint(
+                                    w.name(), (int) w.wrong(), rate4(1 - w.mastery()), rate4(w.mastery())))
+                            .toList(),
+                    narrative.causes() == null ? java.util.List.of() : narrative.causes(),
+                    narrative.suggestions() == null ? java.util.List.of() : narrative.suggestions(),
+                    stats.practiceQuestionIds(),
+                    false);
 
             return ReportResult.ai(toJson(content), usageTokens(resp), "deepseek-chat");
 
@@ -73,6 +84,17 @@ public class ReportAiService {
     }
 
     // ================= 以下为辅助方法 =================
+
+    /** 整体表现改成后端拼：模型写 overall 会引入措辞与数字自由度，可复现性就断了 */
+    private static String overall(ReportStats s) {
+        return String.format(
+                "近 30 天答题 %d 道，正确 %d 道，正确率 %.2f%%，趋势%s。以下薄弱点按掌握度从低到高排列。",
+                s.total(), s.correct(), s.accuracy() * 100, s.trend());
+    }
+
+    private static double rate4(double v) {
+        return Math.round(v * 10000.0) / 10000.0;
+    }
 
     /** 对象序列化，供调用和内部使用 */
     private String toJson(Object obj) {
