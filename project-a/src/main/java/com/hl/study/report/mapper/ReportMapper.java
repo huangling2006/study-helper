@@ -5,7 +5,6 @@ import com.hl.study.report.entity.AiReport;
 import com.hl.study.report.vo.ReportHistoryVO;
 import com.hl.study.stat.dto.AnswerCount;
 import com.hl.study.stat.dto.DailyStat;
-import com.hl.study.stat.dto.WeakPointRaw;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -23,20 +22,6 @@ public interface ReportMapper extends BaseMapper<AiReport> {
             WHERE user_id = #{userId} AND create_time >= #{from}
             """)
     AnswerCount selectSummary(@Param("userId") Long userId, @Param("from") LocalDateTime from);
-
-    @Select("""
-            SELECT q.subject, q.chapter, COUNT(*) AS total,
-                   SUM(CASE WHEN r.is_correct = 0 THEN 1 ELSE 0 END) AS wrong,
-                   ROUND(SUM(CASE WHEN r.is_correct = 0 THEN 1 ELSE 0 END) / COUNT(*), 4) AS wrongRate
-            FROM user_answer_record r
-            JOIN question q ON q.id = r.question_id
-            WHERE r.user_id = #{userId} AND r.create_time >= #{from}
-            GROUP BY q.subject, q.chapter
-            HAVING wrong > 0
-            ORDER BY wrong DESC, total DESC, q.chapter ASC
-            LIMIT 5
-            """)
-    List<WeakPointRaw> selectWeakPoints(@Param("userId") Long userId, @Param("from") LocalDateTime from);
 
     @Select("""
             SELECT DATE(create_time) AS day, COUNT(*) AS total,

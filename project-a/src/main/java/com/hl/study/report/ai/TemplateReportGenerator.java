@@ -23,7 +23,7 @@ public class TemplateReportGenerator {
 
         List<String> causes = points.isEmpty()
                 ? List.of("错题样本不足，原因分析暂缺")
-                : List.of("「" + points.get(0).subject() + "·" + points.get(0).chapter() + "」错误最集中，优先怀疑概念不清",
+                : List.of("「" + points.get(0).name() + "」掌握度最低（" + pct(points.get(0).mastery()) + "），优先怀疑概念不清",
                 "重复错同类的题，说明缺少复盘环节");
 
         List<String> suggestions = List.of(
@@ -35,11 +35,15 @@ public class TemplateReportGenerator {
             return objectMapper.writeValueAsString(new ReportContent(
                     overall,
                     points.stream().map(w -> new ReportContent.WeakPoint(
-                            w.subject() + "·" + w.chapter(), (int) w.wrong(), w.wrongRate())).toList(),
+                            w.name(), (int) w.wrong(), 1 - w.mastery())).toList(),
                     causes, suggestions, s.practiceQuestionIds(), true
             ));
         } catch (Exception e) {
             throw new RuntimeException("template report serialize failed", e);
         }
+    }
+
+    private static String pct(double mastery) {
+        return String.format("%.0f%%", mastery * 100);
     }
 }

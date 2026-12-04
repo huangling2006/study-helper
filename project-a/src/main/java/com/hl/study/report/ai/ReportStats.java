@@ -14,5 +14,6 @@ public record ReportStats(
         List<WeakPoint> weakPoints,
         List<Long> practiceQuestionIds
 ) {
-    public record WeakPoint(String subject, String chapter, long total, long wrong, double wrongRate) {}
+    /** 知识点维度：kpId 只用于稳定排序，不出现在报告文本里；mastery 是 0—1 的掌握度 */
+    public record WeakPoint(Long kpId, String name, String chapter, long total, long wrong, double mastery) {}
 }

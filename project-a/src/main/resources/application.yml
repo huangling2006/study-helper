@@ -82,6 +82,13 @@ springdoc:
   api-docs:
     path: /v3/api-docs
 
+# 掌握度参数：半衰期、扫描窗口、进榜最小样本数（报告与统计接口共用）
+study:
+  mastery:
+    half-life-days: 14
+    window-days: 90
+    min-samples: 3
+
 knife4j:
   enable: true
   setting:

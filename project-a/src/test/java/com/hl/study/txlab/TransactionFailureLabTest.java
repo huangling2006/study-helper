@@ -34,6 +34,9 @@ class TransactionFailureLabTest {
 
     private static final Logger log = LoggerFactory.getLogger(TransactionFailureLabTest.class);
 
+    /** 事务实验专用账号，与 demo 演示账号隔离 */
+    private static final String LAB_USER = "txlab_probe";
+
     @Autowired
     private TxLabService service;
 
@@ -43,7 +46,7 @@ class TransactionFailureLabTest {
     // 实验A：同类内部调用
     @Test
     void experimentA_selfInvocation_shouldNotRollback() {
-        long userId = firstUserId();
+        long userId = labUserId();
         long questionId = firstQuestionId();
         clean(userId, questionId);
 
@@ -69,7 +72,7 @@ class TransactionFailureLabTest {
     // 实验B：@Transactional 标在非 public 方法上，代理根本不会拦截
     @Test
     void experimentB_nonPublicMethod_shouldNotRollback() {
-        long userId = firstUserId();
+        long userId = labUserId();
         long questionId = firstQuestionId();
         clean(userId, questionId);
 
@@ -95,7 +98,7 @@ class TransactionFailureLabTest {
     // 实验C：异常被 try-catch 吞掉
     @Test
     void experimentC_swallowException_shouldCommit() {
-        long userId = firstUserId();
+        long userId = labUserId();
         long questionId = firstQuestionId();
         clean(userId, questionId);
 
@@ -118,8 +121,20 @@ class TransactionFailureLabTest {
         clean(userId, questionId);
     }
 
-    private long firstUserId() {
-        return jdbc.queryForObject("SELECT id FROM user ORDER BY id LIMIT 1", Long.class);
+    /**
+     * 专用测试账号。原来用 "SELECT id FROM user ORDER BY id LIMIT 1" 取第一个用户，
+     * 那正好是 demo 账号：每次跑测试都会删掉 demo 在 question 1 上的作答记录，
+     * 把演示用的掌握度数据打乱（样本数会少一条）。测试数据必须和演示数据隔离。
+     */
+    private long labUserId() {
+        Long id = jdbc.query("SELECT id FROM user WHERE username = ?",
+                rs -> rs.next() ? rs.getLong(1) : null, LAB_USER);
+        if (id != null) {
+            return id;
+        }
+        jdbc.update("INSERT INTO user(username, password, nickname, role, status) VALUES(?,?,?,?,1)",
+                LAB_USER, "$2a$10$txlabprobeplaceholderhashxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "事务实验账号", "USER");
+        return jdbc.queryForObject("SELECT id FROM user WHERE username = ?", Long.class, LAB_USER);
     }
 
     private long firstQuestionId() {
