@@ -174,11 +174,13 @@ public class StatService {
             long correct = group.stream().filter(r -> r.getIsCorrect() != null && r.getIsCorrect() == 1).count();
 
             KpMasteryVO vo = new KpMasteryVO();
+            vo.setKpId(e.getKey());
             vo.setSubject(first.getSubject());
             vo.setChapter(first.getChapter());
             vo.setName(first.getKpName());
             vo.setTotal((long) group.size());
             vo.setCorrect(correct);
+            vo.setWrong(group.size() - correct);
             vo.setMastery(rate4(new MasteryCalculator(group, halfLifeDays, now).correctRate()));
             vo.setLastAnswerTime(group.stream()
                     .map(KpAnswerRow::getCreateTime)
@@ -188,9 +190,20 @@ public class StatService {
             list.add(vo);
         }
 
-        list.sort(Comparator.comparingDouble(KpMasteryVO::getMastery)
-                .thenComparing(KpMasteryVO::getName));
+        sortForWeakest(list);
         return list.size() <= KP_LIMIT ? list : new ArrayList<>(list.subList(0, KP_LIMIT));
+    }
+
+    /**
+     * 与报告 Top5 同一套排序：mastery 升序 → wrong 降序 → kpId 升序。
+     * 之前并列时按知识点名称排，同一份数据在接口和报告里会给出不同的"最弱"顺序；
+     * 名称还跟字符编码绑定，换语言/排序规则就变，不能作为稳定键。
+     */
+    static void sortForWeakest(List<KpMasteryVO> list) {
+        list.sort(Comparator
+                .comparingDouble(KpMasteryVO::getMastery)
+                .thenComparing(Comparator.comparingLong(KpMasteryVO::getWrong).reversed())
+                .thenComparingLong(KpMasteryVO::getKpId));
     }
 
     private double rate4(double v) {

@@ -143,6 +143,6 @@ AI 失败降级（第 16 项，独立实例 + 无效 key）：新账号 degtest2
 ### 8.4 采样口径与已知不一致
 
 1. S2 的 `DLQ 0 → 0` 是采样问题：脚本在状态刚变成 2 时立即读队列，RabbitMQ management 的统计有约 5 秒延迟。事后用 `/api/queues/%2F/study.report.dlq/get` 取到 1 条未消费消息，requestId 与本次一致。S3 的 `messages=0 unacked=0` 同理，是 kill 后 broker 尚未判定连接断开的时序，最终结果以「status=1 且行数=1」为准。
-2. `GET /api/stat/knowledge` 在 mastery 并列时按**知识点名称**排序（`StatService` 用 `thenComparing(getName)`），而报告里的 Top5 按 **wrong 降序 → kpId 升序**（`ReportAggregator.sortWeak`）。实测 kp 44/48/60 三个 mastery 都是 0.0：接口返回 44、60、48，报告给的是 44、48、60。两个入口对同一份数据给出的「最弱」顺序不一致，未改，待定是否统一。
+2. `GET /api/stat/knowledge` 在 mastery 并列时原先按**知识点名称**排序（`StatService` 用 `thenComparing(getName)`），而报告里的 Top5 按 **wrong 降序 → kpId 升序**（`ReportAggregator.sortWeak`）。实测 kp 44/48/60 三个 mastery 都是 0.0：修复前接口返回 44、60、48，报告给的是 44、48、60。2026-12-05 已统一：`StatService.sortForWeakest` 改为 mastery 升序 → wrong 降序 → kpId 升序，响应补 `kpId`、`wrong` 两个字段；改后实测接口返回 44、48、60，与报告一致，`StatServiceWeakSortTest` 两条用例锁住顺序（含「mastery 不同时以 mastery 为主键」）。
 
 未覆盖：组 2—5 本次未重跑；三个新接口没有前端页面；tag v1.0 与演示视频仍未做。
