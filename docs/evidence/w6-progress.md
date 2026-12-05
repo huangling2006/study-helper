@@ -5,7 +5,7 @@
 ## 一句话现状
 
 W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11-18 完成；2026-11-20 晚完成六组实测、M9 收尾、README 六块、decisions D-42–D-50；**2026-12-05 完成知识点批次（批次 1—3）：`/api/question/list` 支持 knowledgePointId、三个单测、20 项复跑、组 1 压测、组 6 五场景、镜像重建**。
-剩下：演示视频、tag v1.0（14 条验收证据在 `w6-deploy-evidence.md`，6 张截图见 `w6-screenshots.md`）。
+2026-12-05 收尾：tag v1.0 已打并推送到 GitHub 与 Gitee；14 条验收证据在 `w6-deploy-evidence.md`，6 张截图见 `w6-screenshots.md`。
 
 ## 已完成（均实测）
 
@@ -35,8 +35,7 @@ W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11
 
 ## 待办
 
-1. 3 分钟演示视频（docs/demo-w6.md，8 步，第 5 步 status=1、第 7 步 status=2）
-2. tag v1.0 双远端 + release notes
+无。W6 收尾完成。
 
 ## 已留档（不再欠）
 

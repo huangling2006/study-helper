@@ -89,10 +89,3 @@ curl -s localhost:8080/api/report/b2842a29b9704d61b139063ede4894d2 -H "Authoriza
 浏览器打开 `http://localhost:8080/doc.html`，展示 6 个分组。
 
 台词：六组接口、统一返回体、错误码表都在这里。
-
----
-
-## 录制后
-
-- 视频放 `docs/demo/`（或 B 站不公开链接写进 README），文件名 `demo-w6-a-v1.0.mp4`
-- README 第 6 块补一行可点入口
