@@ -114,7 +114,7 @@ public class ReportService {
         vo.setRequestId(r.getRequestId());
         vo.setStatus(r.getStatus());
         vo.setAiSuccess(r.getStatus() == 1);
-        vo.setContent(normalizeContent(r.getContent()));
+        vo.setContent(normalizeContent(r.getContent(), objectMapper));
         vo.setTokenCost(r.getTokenCost());
 
         // 【M1 修复】：补全时间字段
@@ -128,7 +128,7 @@ public class ReportService {
      * 旧报告（W6 之前）的 weakPoints 只有 wrongRate，没有 mastery。
      * 读的时候按 1 - wrongRate 补上，前端就不用兼容两套结构。
      */
-    private String normalizeContent(String json) {
+    static String normalizeContent(String json, ObjectMapper objectMapper) {
         if (json == null || json.isBlank()) {
             return json;
         }

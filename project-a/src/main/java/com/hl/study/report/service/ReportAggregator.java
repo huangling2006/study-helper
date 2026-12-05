@@ -89,12 +89,21 @@ public class ReportAggregator {
                     e.getKey(), first.getKpName(), first.getChapter(), group.size(), wrong, mastery));
         }
 
-        all.sort(Comparator
+        return sortWeak(all);
+    }
+
+    /**
+     * 薄弱点排序抽成纯函数，单测不用起 Spring 上下文。
+     * 顺序：mastery 升序 → wrong 降序 → kpId 升序；后两级保证并列项也稳定。
+     * 入参不被修改（先拷贝），调用方拿到的是新列表。
+     */
+    static List<ReportStats.WeakPoint> sortWeak(List<ReportStats.WeakPoint> all) {
+        List<ReportStats.WeakPoint> sorted = new ArrayList<>(all);
+        sorted.sort(Comparator
                 .comparingDouble(ReportStats.WeakPoint::mastery)
                 .thenComparing(Comparator.comparingLong(ReportStats.WeakPoint::wrong).reversed())
                 .thenComparingLong(ReportStats.WeakPoint::kpId));
-
-        return all.size() <= TOP_N ? all : new ArrayList<>(all.subList(0, TOP_N));
+        return sorted.size() <= TOP_N ? sorted : new ArrayList<>(sorted.subList(0, TOP_N));
     }
 
     /** 近 3 天正确率 - 前 4 天正确率：> 0.05 上升，< -0.05 下降，其余平稳 */
