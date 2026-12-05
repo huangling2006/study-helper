@@ -51,7 +51,7 @@ docker compose up -d          # 首次会自动构建镜像，四个服务按健
 | 用户 | POST | /api/user/register | 注册，BCrypt，用户名唯一索引防并发重名 |
 | 用户 | POST | /api/user/login | 登录，签发 JWT 并写 Redis（单端登录） |
 | 用户 | POST | /api/user/logout | 删 Redis token 即踢下线 |
-| 题库 | GET | /api/question/list | 分页筛选，VO 脱敏不带 answer |
+| 题库 | GET | /api/question/list | 分页筛选（subject / chapter / difficulty / knowledgePointId），VO 脱敏不带 answer |
 | 题库 | GET | /api/question/{id} | 详情，Cache-Aside + 空值缓存 |
 | 答题 | POST | /api/answer/submit | 事务判分 + 错题归集 + afterCommit 埋点 |
 | 错题 | GET | /api/wrong/list | 分页，SQL 必带 user_id |
@@ -66,6 +66,7 @@ docker compose up -d          # 首次会自动构建镜像，四个服务按健
 | 统计 | GET | /api/stat/today | 今日概览 + 连续打卡 |
 | 统计 | GET | /api/stat/subject | 近 30 天科目分布 |
 | 统计 | GET | /api/stat/trend?days=N | 近 N 日趋势，缺失补零 |
+| 统计 | GET | /api/stat/knowledge?subject= | 知识点掌握度（最弱在前，最多 20 条） |
 
 HTTP 语义码（`body.status` 与之一致）与业务码分开：
 
@@ -89,6 +90,8 @@ HTTP 语义码（`body.status` 与之一致）与业务码分开：
 **异步与降级**：报告投递走主队列 + 15 秒 TTL 重试队列 + DLQ 审计；消费异常最多重试 3 次，之后写模板报告 `status=2` 并投审计消息进 DLQ。AI 侧三层降级（重试 → 模板 → 兜底），任何情况下接口不返回 5xx；投递失败用 Confirm 回调本地降级，不留 status=0 僵尸数据（D-45）。
 
 **统计口径**：日计数用 HASH + Lua 保证自增与过期原子性，TTL 定在次日 02:00；打卡用 Bitmap 一次 `BITFIELD` 读整月。单题答题与错题重练共用同一套 `afterCommit` 埋点（D-37），Redis 故障时降级查 MySQL 并回填，同时在 30 秒窗口内本地短路，避免每条请求都等一次超时（D-50、D-31）。
+
+**知识点与掌握度**：`knowledge_point` 字典表 + `question_knowledge_point` 关联；掌握度是 `2^(-Δt/14天)` 加权正确率，只看 90 天窗口、样本 ≥3 的知识点，输出最弱 5 条。指标全部后端算，模型只写 causes/suggestions（D-53）；题目按知识点筛、接口与报告对「最弱」的排序都统一到 mastery → wrong → kpId（D-54）。
 
 ## 5. 已知未做项
 

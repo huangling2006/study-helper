@@ -1,11 +1,11 @@
 # W6 进度接续笔记
 
-最后更新：2026-11-20 晚（六组实测完成、文档重写完成）
+最后更新：2026-12-05 晚（知识点批次收尾：筛选接口、三个单测、复跑与压测、镜像重建）
 
 ## 一句话现状
 
-W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11-18 完成；**2026-11-20 晚完成六组实测、M9 收尾、README 六块、decisions D-42–D-50**。
-剩下：14 条验收里的 3 / 4 / 7 / 9 / 11 / 12 逐条补证、截图 6 张、演示视频、tag v1.0、六个 commit。
+W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11-18 完成；2026-11-20 晚完成六组实测、M9 收尾、README 六块、decisions D-42–D-50；**2026-12-05 完成知识点批次（批次 1—3）：`/api/question/list` 支持 knowledgePointId、三个单测、20 项复跑、组 1 压测、组 6 五场景、镜像重建**。
+剩下：14 条验收里的 3 / 4 / 7 / 9 / 11 / 12 逐条补证、截图 6 张、演示视频、tag v1.0。
 
 ## 已完成（均实测）
 
@@ -18,6 +18,10 @@ W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11
 - 组 5：新增 `TransactionRollbackIT`（正常提交 / 事务内异常回滚 / 调用方吞异常仍提交），`mvn test` 共 7 个用例全绿
 - M9 收尾：`spring.data.redis.timeout=500ms` + StatService 30 秒本地短路；停 Redis 后 /api/stat/today 从 8.09s 降到 1.03s（首次）/ 0.52s（后续），接口始终 200
 - README 按六块重写；docs/decisions.md 补 D-42–D-50；docs/demo-w6.md 八步演示脚本；.gitattributes 锁 LF
+- 2026-12-05 知识点批次：`/api/question/list?knowledgePointId=` 下推 SQL（kpId=41/45 各 10 条、不传 200 条，EXPLAIN 走 idx_kp + Using index）；`TemplateReportGenerator`/`ReportAggregator.sortWeak`/`ReportService.normalizeContent` 三个单测；`mvn test` 22 用例全绿
+- 2026-12-05 复跑：20 项全过（报告 status=1 / tokenCost=844）；降级项 6/6（status=2、template-v1）；组 1 压测本地 JVM c=100：stat/subject p95 101.2ms、stat/today 123.4ms、stat/knowledge 208.7ms；组 6 五场景通过
+- 2026-12-05 排序统一：`/api/stat/knowledge` 与报告 Top5 共用 mastery 升序 → wrong 降序 → kpId 升序，响应补 kpId/wrong（D-54）
+- 2026-12-05 镜像重建：tag 仍为 study-helper/app:v1.0，**IMAGE ID c4d2534552c9**，684MB / 磁盘 224MB，非 root（uid=999），容器已按新镜像重建并 healthy
 
 ## 已定口径（不要重新讨论）
 
@@ -34,8 +38,7 @@ W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11
 1. 验收 3（doc.html 六分组）、4（新用户刷 3 题 → 错题 2 条 + HGETALL t=3 c=1 + 打卡位）、7（SSE 五段）、9（Config.User / id）、11（traceId 与 X-Trace-Id）、12（换目录验证）
 2. 截图 6 张：四容器 healthy、镜像行、doc.html 分组、benchmark 段、SSE 五段、DLQ 队列
 3. 3 分钟演示视频（docs/demo-w6.md，8 步，第 5 步 status=1、第 7 步 status=2）
-4. 按六条粒度分 6 个 commit（脚本 / 事务测试 / M9 / benchmark+evidence / README+decisions / demo）
-5. tag v1.0 双远端 + release notes
+4. tag v1.0 双远端 + release notes
 
 ## 已知卡点
 

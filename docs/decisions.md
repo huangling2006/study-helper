@@ -425,3 +425,15 @@
 验证：`docs/evidence/w6-knowledge-evidence.md`——同一账号两次生成，`weakPoints` 与 `practiceQuestionIds` 逐字节一致（causes 不同，证明模型确实在跑）；`MasteryCalculatorTest` 7 条用例含手算基准 0.745；旧报告 status=2 读取后 `mastery` 自动补齐。
 局限：加权平均对整体时间平移不敏感——同一批记录整体前移 30 天，mastery 不变，只反映「这批记录里的相对正确程度」；「很久没练」要靠 `weightSum` 或 `lastAnswerTime` 表达。另外当前题库是 200 道占位题，知识点按章内序号规则打标，换真实题库要重新打标。
 换的条件：要做「预测下次考试得分」这类推断，应换 IRT / 贝叶斯知识追踪（BKT），而不是继续调半衰期；要做跨知识点关联诊断，再引入知识点图谱。
+
+## D-54 知识点筛题下推 SQL；薄弱排序在接口与报告之间统一
+
+问题：① `/api/question/list` 要支持按知识点筛题，先按条件查 `question` 再在内存里过滤，`total` 与分页都会错位。② 报告 Top5 与 `/api/stat/knowledge` 都在回答「哪个知识点最弱」，但并列时排序规则不同：报告是 wrong 降序 → kpId 升序，接口是知识点名称。实测 kp 44/48/60 掌握度都是 0 时，接口给 44、60、48，报告给 44、48、60。
+
+候选：筛题侧 ① 内存过滤；② JOIN `question_knowledge_point` 把条件下推到 SQL。排序侧 ① 保留名称排序；② 统一成报告的 key。
+
+选择：两边都取 ②。`selectPageByKp` 走 JOIN，分页插件自动生成 count；现在每题只挂一个知识点，`COUNT(*)` 不会重复计数，将来一题多挂要加 DISTINCT 或手写 count。`StatService.sortForWeakest` 改为 mastery 升序 → wrong 降序 → kpId 升序，响应补 `kpId`、`wrong` 两个字段（前端也能据此对账）。
+
+放弃：内存过滤（total 与分页都错）；名称排序（与字符编码绑定，同一份数据两个入口给出不同顺序，没法互相印证）。
+
+验证：kpId=41/45 各 10 条、不传 200 条；EXPLAIN 里 `qk` 走 `ref/idx_kp` + `Using index`，`q` 走 `eq_ref/PRIMARY`；`StatServiceWeakSortTest` 两条用例锁顺序（含 mastery 不同时以 mastery 为主键）。
