@@ -29,6 +29,13 @@ public class QuestionService {
     private RedisCacheService redisCacheService;
 
     public Page<QuestionListVO> listQuestions(QuestionQueryDTO dto) {
+        // 按知识点筛：条件下推到 SQL 走分页插件，不要在内存里过滤
+        if (dto.getKnowledgePointId() != null) {
+            Page<QuestionListVO> kpPage = new Page<>(dto.getPage(), dto.getSize());
+            return questionMapper.selectPageByKp(kpPage, dto.getKnowledgePointId(),
+                    dto.getSubject(), dto.getChapter(), dto.getDifficulty());
+        }
+
         Page<Question> page = new Page<>(dto.getPage(), dto.getSize());
         var qw = Wrappers.<Question>lambdaQuery();
         qw.eq(StringUtils.hasText(dto.getSubject()), Question::getSubject, dto.getSubject());
