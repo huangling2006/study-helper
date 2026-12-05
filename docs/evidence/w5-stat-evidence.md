@@ -23,7 +23,7 @@
   +----+-------------+-----------+------------+------+---------------+------+---------+------+------+----------+-----------------------------+
   |  1 | SIMPLE      | ai_report | NULL       | ALL  | idx_user_time | NULL | NULL    | NULL |    9 |   100.00 | Using where; Using filesort |
   +----+-------------+-----------+------------+------+---------------+------+---------+------+------+----------+-----------------------------+
-面试话术（重点）：当前表内仅 9 行数据，MySQL 优化器认为全表扫描（type: ALL）的成本比回表更低，因此没有命中 idx_user_time。但该联合索引已建立，当数据量涨到万级时，优化器将必然触发 Backward index scan，完美支撑 ORDER BY create_time DESC, id DESC 的两段排序，消除 Using filesort。此外，摘要计算使用了 JSON_EXTRACT 和 JSON_VALID 在库内算好，不将大字段拉入内存。
+结论：当前表内仅 9 行数据，MySQL 优化器认为全表扫描（type: ALL）的成本比回表更低，因此没有命中 idx_user_time。但该联合索引已建立，当数据量涨到万级时，优化器会改用该索引触发 Backward index scan，支撑 ORDER BY create_time DESC, id DESC 的两段排序，消除 Using filesort。此外，摘要计算使用了 JSON_EXTRACT 和 JSON_VALID 在库内算好，不将大字段拉入内存。
 
 4. SSE 分段推送证据
    终端输入：python scripts/check_sse.py <token> <requestId>（Windows 下用 curl.exe -N 也可）
