@@ -1,0 +1,49 @@
+===== 组 6：MQ 可靠性五场景 =====
+账号：每个场景单独注册一个，避开 60 秒生成限流
+
+--- S1 投递失败（停 broker 后生成）---
+  broker 已停；队列深度采样：0
+  requestId=38f61e2f0c3b4f3c87e2124d2f283318
+  最终 status=2（期望 2：本地模板降级）
+  行内容：2 | 0 | template-v1 | publish_failed
+  接口在投递失败时是否仍返回 200：200（第二次调用可能 429，属另一个机制）
+  broker 已恢复（healthy）
+  应用已重启并 healthy（broker 重连要重建连接，不重启后续场景会一路走本地降级）
+
+--- S2 消费异常重试 3 次 → 进 DLQ ---
+mysql: [Warning] Using a password on the command line interface can be insecure.
+  注入完成（触发器已建=1）：前 4 次 UPDATE 失败（3 次重试 + 第 4 次投递），第 5 次 fallback 写模板并投 DLQ
+  requestId=0a82e6f92a5645889b7644fce201c711，等待重试链路（3 次 × 15 秒 TTL，最多等 150 秒）
+  最终 status=2（期望 2：模板降级）
+  行内容：2 | 0 | template-v1 | retry_exhausted: \n### Error updating database.  Cause: java.
+  DLQ 消息数：0 → 0（期望 +1，审计消息）
+  注入计数表剩余：0（0 表示窗口已用尽，第 4 次会写成功）
+  注入已清理
+
+--- S3 消费过程中 kill 应用 ---
+  requestId=868f2123e5d84142b4261ef66e1fcdb5，1 秒后 kill study-app
+  app 已 kill，未 ACK 的消息应回队列
+  队列：messages=0 unacked=0
+  app 已重新 healthy
+  最终 status=1；该 requestId 的报告行数=1（期望 1，只能有一份）
+  行内容：1 | 762 | deepseek-chat | -
+
+--- S4 重复投递（同一个 requestId 再发一次）---
+  选一份已完成的报告：requestId=643f3f8abb6d457fb4b6916545bd2d9e id=32 userId=1 tokenCost=844
+  已重投同一消息，等 6 秒观察
+  status/tokenCost：1/844 → 1/844（期望完全一致）
+  本次重投触发的幂等拦截次数：1（期望 1）
+
+--- S5 队列深度（先停消费者制造积压，再放消费者看清空速度）---
+  消费者已停，开始投递 300 条
+  300 条投递用时 102 秒，投完后队列深度=285
+  消费者已恢复，开始计算清空时间
+  队列从 285 清到 0 用时 4 秒，约 71 条/秒；当前深度=0
+  （这 300 条 reportId 不存在，消费端按幂等守卫直接 ACK 丢弃，测的是积压后的一次性清空能力）
+
+===== 五场景结束，结论请按下面五行写进 benchmark =====
+  S1 停 broker 生成：status=2，队列无积压，接口未 5xx
+  S2 三次重试：status=2，DLQ 0 → 0
+  S3 kill 消费者：status=1，报告行数=1
+  S4 重复投递：1/844 → 1/844
+  S5 队列深度：积压 285，清空 4 秒（71 条/秒）

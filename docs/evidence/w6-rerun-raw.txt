@@ -1,0 +1,28 @@
+# 任务 3 复跑原始输出
+
+时间：2026-12-05 18:05:34   账号：demo(uid=1)
+
+| # | 检查项 | 结果 | 实测 |
+|---|---|---|---|
+| 1 | 登录 demo | PASS | HTTP 200 token_len=165 |
+| 2 | history size=10 | PASS | HTTP 200 total=5 records=5 DB=5 |
+| 3 | history size=20 | PASS | HTTP 200 total=5 records=5 DB=5 |
+| 4 | history size=21 -> 400 | PASS | HTTP 400 size:最大不能超过20 |
+| 5 | trend days=100 -> 400 | PASS | HTTP 400 trend.days:最大不能超过30 |
+| 6 | 无 token -> 401 | PASS | HTTP 401 未登录或登录已失效 |
+| 7 | subject 合计=MySQL30天 | PASS | HTTP 200 api_sum=72 db=72 [('Java', 40), ('MySQL', 16), ('Redis', 16)] |
+| 8 | today 字段齐全 | PASS | HTTP 200 {"todayTotal": 0, "todayCorrect": 0, "todayAccuracy": 0.0, "todayAnswered": false, "streak": 0, "lastStreak": 1, "date": "2026-12-05"} |
+| 9 | trend days=7 -> 7 点 | PASS | HTTP 200 points=7 last=2026-12-05 |
+| 10 | 重练埋点 Redis +1 | PASS | qid=81 答B HTTP 200 total=1 wrong=1 redis 0->1 |
+| 11 | today 与 Redis 同步 | PASS | todayTotal 0->1 redis t=1 |
+| 12 | 打卡位 GETBIT=1 | PASS | stat:checkin:1:202612 bit=4 -> 1 |
+| 13 | MySQL/Redis 对账 diff=0 | PASS | mysql=1 redis=1 diff=0 |
+| 14 | generate -> status=0 | PASS | HTTP 200 requestId=643f3f8abb6d457fb4b6916545bd2d9e status=0 |
+| 15 | 连点 -> 429 | PASS | HTTP 429 操作过于频繁，请稍后再试 |
+| 14b | 报告落定 status 1/2 | PASS | status=1 tokenCost=844 content_len=926 |
+| 17 | SSE status+5段+done | PASS | events=['status', 'segment', 'segment', 'segment', 'segment', 'segment', 'done'] |
+| 18 | 不存在 requestId -> 404 | PASS | HTTP 404 资源不存在 |
+| 19 | 题目按知识点筛 kpId=41 | PASS | HTTP 200 total=10 |
+| 20 | 知识点接口 <=20 且 mastery 升序 | PASS | HTTP 200 条数=12 前3=[('数组与字符串', 0.0), ('线程池参数', 0.0), ('迭代器与并发修改', 0.0)] |
+
+合计 20/20 PASS

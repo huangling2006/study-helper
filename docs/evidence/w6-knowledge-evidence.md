@@ -94,3 +94,55 @@ mvn -o -pl project-a test          # 先跑测试（txlab 用专用账号，不�
 py -3.9 scripts/seed_mastery.py    # 每知识点 3 条作答，幂等
 docker stop study-app && mvn -o -pl project-a spring-boot:run
 ```
+
+
+## 8. 2026-12-05 复跑（批次 3 收尾）
+
+环境：本地 JVM（JDK 21，`mvn -o -pl project-a spring-boot:run`，未设 -Xmx，默认堆），MySQL 8 / Redis 7 / RabbitMQ 3.13 在容器（限额 768 / 256 / 512 MB），Windows 11。账号用库里现存的 demo（`user_id=1`），早期文档里的 wrongtest1 已在 2026-11-18 空库重建时消失。
+
+### 8.1 验收项（20/20）
+
+原 18 项中的 17 项由脚本一次跑完，第 16 项（AI 失败降级）单独跑（要临时把 key 换成坏的），另加 3 个本批次新增检查。逐项实测见 `w6-rerun-raw.txt`，要点：
+
+| 范围 | 实测 |
+|---|---|
+| 历史列表分页 | size=10 / size=20 均 total=5（与 `ai_report` 行数一致）；size=21 → 400 `size:最大不能超过20` |
+| 参数上限 / 鉴权 | trend days=100 → 400；无 token → 401 |
+| 科目分布对账 | Java 40 / MySQL 16 / Redis 16，合计 72 = 近 30 天 `user_answer_record` 行数 |
+| 重练埋点 | 错题 qid=81 故意答错：Redis `stat:answer:1:20261205` t 0→1，`/stat/today` 同步 0→1，打卡位 bit4=1，MySQL/Redis diff=0 |
+| 报告生成 | `POST /api/report/generate` → 200 status=0，60 秒内连点 → 429；落定 **status=1、tokenCost=844、content 926 字符** |
+| SSE | `['status', 'segment' ×5, 'done']`，段顺序正确 |
+| 越权/不存在 | 404 |
+| 题目按知识点筛 | `knowledgePointId=41` → total=10（`/api/question/list`） |
+| 知识点接口 | `subject=Java` → 12 条，mastery 升序 |
+
+AI 失败降级（第 16 项，独立实例 + 无效 key）：新账号 degtest2 答 3 题（1 对 2 错）后生成报告，落定 **status=2、tokenCost=0、degraded=true**，模板文案为「近 30 天答题 3 道，正确 1 道，正确率 33.33%，趋势平稳」，causes/suggestions 非空，`model=template-v1`。weakPoints 为空是因为该账号每个知识点样本 <3，与 `min-samples` 口径一致。
+
+### 8.2 压测组 1（本地 JVM，c=100，30 秒，单机客户端）
+
+| 接口 | n | avg | p50 | p95 | p99 | QPS | fail |
+|---|---|---|---|---|---|---|---|
+| `/api/stat/subject`（SQL 聚合，无 kp join） | 52353 | 57.1 ms | 54.8 | 101.2 | 166.5 | 1742 | 0 |
+| `/api/stat/today`（Redis HASH 读） | 35714 | 82.6 ms | 82.0 | 123.4 | 235.2 | 1188 | 0 |
+| `/api/stat/knowledge?subject=Java`（三表 join + Java 侧衰减） | 30357 | 97.6 ms | 89.8 | 208.7 | 297.2 | 1009 | 0 |
+
+原始行见 `w6-bench-group1.jsonl`。知识点接口比 subject 高 107.5 ms p95：差别不在同一条 SQL 变慢，而是它多拉 72 行明细回 Java 做按时间衰减，subject 是在库里聚合完只返回 3 行。三组数字与容器基线（stat/today p95 69.4 ms）不可直接比较，JVM 与资源限额都不同；同一台机上的组间相对关系才有意义。
+
+### 8.3 组 6 MQ 五场景（容器内 app，`study-helper/app:v1.0`）
+
+| 场景 | 实测 |
+|---|---|
+| S1 停 broker 后生成 | 接口 200，落库 **status=2 / tokenCost=0 / model=template-v1 / error_msg=publish_failed**，无 status=0 僵尸行 |
+| S2 消费异常重试 | 触发器注入前 4 次 UPDATE 失败，最终 **status=2 / retry_exhausted**，DLQ 收到 1 条审计消息（payload requestId=0a82e6f9…，detail=w6 injected update failure） |
+| S3 消费中 kill | kill 后重启，最终 **status=1**，该 requestId **只有 1 行** |
+| S4 重复投递 | status/tokenCost `1/844 → 1/844`，幂等拦截日志 +1 |
+| S5 队列深度 | 停消费者后投 300 条，队列 285（逐条走 management API，投递耗时 102 秒），恢复消费者后 **4 秒清空，约 71 条/秒** |
+
+脚本原始输出见 `w6-mq-rerun-raw.txt`。
+
+### 8.4 采样口径与已知不一致
+
+1. S2 的 `DLQ 0 → 0` 是采样问题：脚本在状态刚变成 2 时立即读队列，RabbitMQ management 的统计有约 5 秒延迟。事后用 `/api/queues/%2F/study.report.dlq/get` 取到 1 条未消费消息，requestId 与本次一致。S3 的 `messages=0 unacked=0` 同理，是 kill 后 broker 尚未判定连接断开的时序，最终结果以「status=1 且行数=1」为准。
+2. `GET /api/stat/knowledge` 在 mastery 并列时按**知识点名称**排序（`StatService` 用 `thenComparing(getName)`），而报告里的 Top5 按 **wrong 降序 → kpId 升序**（`ReportAggregator.sortWeak`）。实测 kp 44/48/60 三个 mastery 都是 0.0：接口返回 44、60、48，报告给的是 44、48、60。两个入口对同一份数据给出的「最弱」顺序不一致，未改，待定是否统一。
+
+未覆盖：组 2—5 本次未重跑；三个新接口没有前端页面；tag v1.0 与演示视频仍未做。
