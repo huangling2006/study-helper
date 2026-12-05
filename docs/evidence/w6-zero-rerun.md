@@ -68,7 +68,7 @@
 2. redis 启动参数写成 YAML 列表（`- --appendonly=yes`）会被 entrypoint 当成配置文件解析，报 `Bad directive or wrong number of arguments` → 改回字符串形式。
 3. 健康检查里 `/dev/tcp` 只在 bash 存在，`/bin/sh`(dash) 报 `cannot create /dev/tcp/...`，容器永远 healthy=starting → 显式 `bash -c`。
 
-## 4. 仍未完成（W6 主体）
+## 4. 当日仍未完成（2026-11-16 状态；后续进展见 w6-progress.md）
 
 - 六组压测数字（RT/P95、QPS 拐点、缓存命中率、索引收益、事务正确性、MQ 可靠性）——benchmark.md 的 W5 段组 1 至今写着「未测」。
 - 3 分钟演示视频、双远端 tag v1.0。

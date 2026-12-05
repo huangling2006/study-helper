@@ -85,9 +85,9 @@ JVM：JAVA_TOOL_OPTIONS=-Xmx512m -XX:MaxMetaspaceSize=192m（MaxHeapSize=5368709
 
 ---
 
-## 组 5：事务正确性 —— 未做（需要 TransactionRollbackIT.java）
+## 组 5：事务正确性 —— 见 benchmark.md W6 段组 5 与 w6-deploy-evidence.md §4（TransactionRollbackIT 3 条用例，2026-11-20 实测）
 
-## 组 6：MQ 可靠性五场景 —— 未做（需要 bench_mq_reliability.sh）
+## 组 6：MQ 可靠性五场景 —— 见 benchmark.md W6 段组 6、w6-deploy-evidence.md §4 与 w6-mq-rerun-raw.txt（2026-12-05 复跑）
 
 ## 验收第 10 条证据（已拿到）
 ```
