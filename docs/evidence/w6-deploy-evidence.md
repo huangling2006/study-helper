@@ -69,7 +69,7 @@ initdb 执行顺序：01_schema → 02_question_answer_schema → 03_wrong_book_
 注：JRE 镜像里没有 jcmd（只有 java / keytool / jfr 等），验收里写的 `jcmd 1 VM.flags` 执行不了，
 改用 `java -XX:+PrintFlagsFinal` 读同一份命令行参数，结论等价。
 
-M9 收尾后应用镜像重建过：tag 仍是 study-helper/app:v1.0，IMAGE ID 从 5019e47a631d 变为 **3efd6a1e4698**。2026-12-05 因知识点筛选与排序修复再次重建：tag 不变，IMAGE ID **c4d2534552c9**（684MB / 磁盘 224MB，运行用户 app uid=999，重建后容器 healthy）。
+M9 收尾后应用镜像重建过：tag 仍是 study-helper/app:v1.0，IMAGE ID 从 5019e47a631d 变为 **3efd6a1e4698**。2026-12-05 按当天代码重建（知识点筛选与排序修复，随后补 @Tag 统一文档分组名）：tag 不变，IMAGE ID 依次为 c4d2534552c9 → **a13384879a5a**（684MB / 磁盘 224MB，运行用户 app uid=999，重建后容器 healthy）。
 
 4. 六组实测数字（2026-11-20）
 

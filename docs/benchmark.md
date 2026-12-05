@@ -91,7 +91,7 @@
 ### 测试环境
 
 - 机器：ThinkBook 16 / i5-13500H / 12 核 / 15.5GB / Windows 11 Home China build 26200；Docker 29.9.3（containerd）
-- 应用：study-helper/app:v1.0（2026-12-05 重建后 IMAGE ID **c4d2534552c9**，684MB / 磁盘 224MB），`-Xmx512m -XX:MaxMetaspaceSize=192m`，非 root（uid=999），单实例，四个服务全在 compose 内
+- 应用：study-helper/app:v1.0（2026-12-05 重建后 IMAGE ID **a13384879a5a**，684MB / 磁盘 224MB），`-Xmx512m -XX:MaxMetaspaceSize=192m`，非 root（uid=999），单实例，四个服务全在 compose 内
 - 数据量：question 200（Java 120 / MySQL 40 / Redis 40）；压测账号 demo 的 user_answer_record 若干、ai_report 十余份
 - 压测工具：自研 `scripts/w6/bench_http.py`（标准库 http.client，连接复用，threading），**不是 JMeter**；客户端与服务同机，因此 QPS 只代表单实例下限
 - 环境快照：`scripts/w6/env_snapshot.sh`（机器/JDK/镜像 ID/数据量/RabbitMQ 水位一次性打出）

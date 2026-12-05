@@ -5,7 +5,7 @@
 ## 一句话现状
 
 W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11-18 完成；2026-11-20 晚完成六组实测、M9 收尾、README 六块、decisions D-42–D-50；**2026-12-05 完成知识点批次（批次 1—3）：`/api/question/list` 支持 knowledgePointId、三个单测、20 项复跑、组 1 压测、组 6 五场景、镜像重建**。
-剩下：截图 6 张、演示视频、tag v1.0（14 条验收的证据已在 `w6-deploy-evidence.md`，见文末「已留档」）。
+剩下：演示视频、tag v1.0（14 条验收证据在 `w6-deploy-evidence.md`，6 张截图见 `w6-screenshots.md`）。
 
 ## 已完成（均实测）
 
@@ -21,7 +21,7 @@ W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11
 - 2026-12-05 知识点批次：`/api/question/list?knowledgePointId=` 下推 SQL（kpId=41/45 各 10 条、不传 200 条，EXPLAIN 走 idx_kp + Using index）；`TemplateReportGenerator`/`ReportAggregator.sortWeak`/`ReportService.normalizeContent` 三个单测；`mvn test` 22 用例全绿
 - 2026-12-05 复跑：20 项全过（报告 status=1 / tokenCost=844）；降级项 6/6（status=2、template-v1）；组 1 压测本地 JVM c=100：stat/subject p95 101.2ms、stat/today 123.4ms、stat/knowledge 208.7ms；组 6 五场景通过
 - 2026-12-05 排序统一：`/api/stat/knowledge` 与报告 Top5 共用 mastery 升序 → wrong 降序 → kpId 升序，响应补 kpId/wrong（D-54）
-- 2026-12-05 镜像重建：tag 仍为 study-helper/app:v1.0，**IMAGE ID c4d2534552c9**，684MB / 磁盘 224MB，非 root（uid=999），容器已按新镜像重建并 healthy
+- 2026-12-05 镜像重建：tag 仍为 study-helper/app:v1.0，**IMAGE ID a13384879a5a**，684MB / 磁盘 224MB，非 root（uid=999），容器已按新镜像重建并 healthy
 
 ## 已定口径（不要重新讨论）
 
@@ -35,14 +35,14 @@ W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11
 
 ## 待办
 
-1. 截图 6 张：四容器 healthy、镜像行、doc.html 分组、benchmark 段、SSE 五段、DLQ 队列
-2. 3 分钟演示视频（docs/demo-w6.md，8 步，第 5 步 status=1、第 7 步 status=2）
-3. tag v1.0 双远端 + release notes
+1. 3 分钟演示视频（docs/demo-w6.md，8 步，第 5 步 status=1、第 7 步 status=2）
+2. tag v1.0 双远端 + release notes
 
 ## 已留档（不再欠）
 
 - 2026-11-20 已实测并记进 `w6-deploy-evidence.md`：验收 3（api-docs 六分组，§5）、4（新用户刷 3 题 → 错题 2 + HGETALL t=3 c=1 + 打卡位，§5）、7（SSE 五段与分段顺序，§5）、9（Config.User / uid=999，§3）、11（traceId 与日志同值，§5）、12（换目录 up -d，§6）
-- 2026-12-05 新镜像 `c4d2534552c9` 下重验：容器 healthy、`docker exec study-app id` → uid=999(app)
+- 2026-12-05 新镜像 `a13384879a5a` 下重验：容器 healthy、`docker exec study-app id` → uid=999(app)、api-docs 六分组全中文
+- 2026-12-05 截图 6 张已归档：`docs/evidence/screenshots/`，索引与每张对应的结论见 `w6-screenshots.md`
 
 ## 已知卡点
 
