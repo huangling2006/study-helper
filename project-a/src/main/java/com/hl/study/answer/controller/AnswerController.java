@@ -7,6 +7,7 @@ import com.hl.study.common.BusinessException;
 import com.hl.study.common.ErrorCode;
 import com.hl.study.common.R;
 import com.hl.study.context.UserContext;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/answer")
+@Tag(name = "答题模块")
 public class AnswerController {
     @Resource
     private AnswerService answerService;
