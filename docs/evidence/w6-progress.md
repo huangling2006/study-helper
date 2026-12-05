@@ -5,7 +5,7 @@
 ## 一句话现状
 
 W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11-18 完成；2026-11-20 晚完成六组实测、M9 收尾、README 六块、decisions D-42–D-50；**2026-12-05 完成知识点批次（批次 1—3）：`/api/question/list` 支持 knowledgePointId、三个单测、20 项复跑、组 1 压测、组 6 五场景、镜像重建**。
-剩下：14 条验收里的 3 / 4 / 7 / 9 / 11 / 12 逐条补证、截图 6 张、演示视频、tag v1.0。
+剩下：截图 6 张、演示视频、tag v1.0（14 条验收的证据已在 `w6-deploy-evidence.md`，见文末「已留档」）。
 
 ## 已完成（均实测）
 
@@ -35,10 +35,14 @@ W6 第零节（W5 收尾复跑 18 项）2026-11-16 完成；部署基线 2026-11
 
 ## 待办
 
-1. 验收 3（doc.html 六分组）、4（新用户刷 3 题 → 错题 2 条 + HGETALL t=3 c=1 + 打卡位）、7（SSE 五段）、9（Config.User / id）、11（traceId 与 X-Trace-Id）、12（换目录验证）
-2. 截图 6 张：四容器 healthy、镜像行、doc.html 分组、benchmark 段、SSE 五段、DLQ 队列
-3. 3 分钟演示视频（docs/demo-w6.md，8 步，第 5 步 status=1、第 7 步 status=2）
-4. tag v1.0 双远端 + release notes
+1. 截图 6 张：四容器 healthy、镜像行、doc.html 分组、benchmark 段、SSE 五段、DLQ 队列
+2. 3 分钟演示视频（docs/demo-w6.md，8 步，第 5 步 status=1、第 7 步 status=2）
+3. tag v1.0 双远端 + release notes
+
+## 已留档（不再欠）
+
+- 2026-11-20 已实测并记进 `w6-deploy-evidence.md`：验收 3（api-docs 六分组，§5）、4（新用户刷 3 题 → 错题 2 + HGETALL t=3 c=1 + 打卡位，§5）、7（SSE 五段与分段顺序，§5）、9（Config.User / uid=999，§3）、11（traceId 与日志同值，§5）、12（换目录 up -d，§6）
+- 2026-12-05 新镜像 `c4d2534552c9` 下重验：容器 healthy、`docker exec study-app id` → uid=999(app)
 
 ## 已知卡点
 
